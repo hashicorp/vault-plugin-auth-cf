@@ -59,7 +59,7 @@ func Sign(pathToPrivateKey string, signatureData *SignatureData) (string, error)
 	}
 	block, _ := pem.Decode(keyBytes)
 	if block == nil {
-		return "", fmt.Errorf("unable to decode RSA private key from %s", keyBytes)
+		return "", fmt.Errorf("unable to decode RSA private key from %s: no PEM data found", pathToPrivateKey)
 	}
 	rsaPrivateKey, err := x509.ParsePKCS1PrivateKey(block.Bytes)
 	if err != nil {
