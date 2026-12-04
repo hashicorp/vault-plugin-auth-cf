@@ -6,6 +6,9 @@ package signatures
 import (
 	"encoding/base64"
 	"io/ioutil"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -94,6 +97,27 @@ func TestSignVerifyIssuedByReal(t *testing.T) {
 		if err := util.Validate([]string{string(caCertBytes)}, intermediateCert, identityCert, signingCert); err == nil {
 			t.Fatal(`expected error: x509: certificate has expired or is not yet valid`)
 		}
+	}
+}
+
+// TestSignNonPEMKey verifies that when the key file isn't valid PEM, Sign returns an error
+// that names the file but never includes its contents, since they may be private key material.
+func TestSignNonPEMKey(t *testing.T) {
+	sentinel := "sentinel-private-key-material"
+	pathToKey := filepath.Join(t.TempDir(), "instance.key")
+	if err := os.WriteFile(pathToKey, []byte(sentinel), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := Sign(pathToKey, &SignatureData{SigningTime: time.Now(), Role: "my-role"})
+	if err == nil {
+		t.Fatal("expected an error for a key file without PEM data")
+	}
+	if strings.Contains(err.Error(), sentinel) {
+		t.Fatal("error contains the key file contents")
+	}
+	if !strings.Contains(err.Error(), pathToKey) {
+		t.Fatalf("expected error to name %s, got: %s", pathToKey, err)
 	}
 }
 
